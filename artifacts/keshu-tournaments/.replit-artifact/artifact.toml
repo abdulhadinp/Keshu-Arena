@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Keshu Tournaments"
+description = "A mobile-first tournament platform for KeshuWithStory Free Fire events, with participant registration, payment proof review, multi-map match management, and scoreboards."
+version = "1.0.0"
+id = "artifacts/keshu-tournaments"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24634
+
+[services.development]
+run = "pnpm --filter @workspace/keshu-tournaments run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/keshu-tournaments", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/keshu-tournaments/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24634"
+BASE_PATH = "/"

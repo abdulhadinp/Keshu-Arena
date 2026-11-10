@@ -1,5 +1,8 @@
 import app from "./app";
+import { startCleanupScheduler } from "./lib/cleanup";
 import { logger } from "./lib/logger";
+
+startCleanupScheduler();
 
 const rawPort = process.env["PORT"];
 
