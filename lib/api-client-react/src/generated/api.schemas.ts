@@ -83,6 +83,30 @@ export interface TournamentMapInput {
   roomPassword?: string | null;
 }
 
+export type TournamentMapUpdateStatus = typeof TournamentMapUpdateStatus[keyof typeof TournamentMapUpdateStatus];
+
+
+export const TournamentMapUpdateStatus = {
+  upcoming: 'upcoming',
+  live: 'live',
+  completed: 'completed',
+} as const;
+
+export interface TournamentMapUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name?: string;
+  /** @nullable */
+  startsAt?: string | null;
+  status?: TournamentMapUpdateStatus;
+  /** @nullable */
+  roomCode?: string | null;
+  /** @nullable */
+  roomPassword?: string | null;
+}
+
 export type TournamentMapStatus = typeof TournamentMapStatus[keyof typeof TournamentMapStatus];
 
 
@@ -228,7 +252,7 @@ export interface Registration {
 export type MyRegistration = Registration & {
   startsAt: string;
   entryFeeNpr: number;
-  maps: TournamentMap[];
+  maps: AdminTournamentMap[];
   paymentQrAvailable: boolean;
 };
 

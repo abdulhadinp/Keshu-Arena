@@ -42,6 +42,7 @@ import type {
   TournamentDetail,
   TournamentInput,
   TournamentMapInput,
+  TournamentMapUpdate,
   TournamentUpdate,
   UploadUrlRequest,
   UploadUrlResponse
@@ -1305,6 +1306,97 @@ export const useCreateTournamentMap = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateTournamentMapMutationOptions(options));
+    }
+
+export const getUpdateTournamentMapUrl = (tournamentId: number,
+    mapId: number,) => {
+
+
+
+
+  return `/api/admin/tournaments/${tournamentId}/maps/${mapId}`
+}
+
+/**
+ * @summary Update map timing and room access details
+ */
+export const updateTournamentMap = async (tournamentId: number,
+    mapId: number,
+    tournamentMapUpdate: TournamentMapUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminTournamentMap> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminTournamentMap>(getUpdateTournamentMapUrl(tournamentId,mapId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tournamentMapUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateTournamentMapMutationKey = () => ['updateTournamentMap'] as const;
+
+export const getUpdateTournamentMapMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTournamentMap>>, TError,UpdateTournamentMapMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateTournamentMap>>, TError,UpdateTournamentMapMutationVariables, TContext> => {
+
+const mutationKey = getUpdateTournamentMapMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateTournamentMap>>, UpdateTournamentMapMutationVariables> = (props) => {
+          const {tournamentId,mapId,data} = props ?? {};
+
+          return  updateTournamentMap(tournamentId,mapId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateTournamentMapMutationResult = NonNullable<Awaited<ReturnType<typeof updateTournamentMap>>>
+    export type UpdateTournamentMapMutationBody = BodyType<TournamentMapUpdate>
+    export type UpdateTournamentMapMutationError = ErrorType<void>
+    export type UpdateTournamentMapMutationVariables = {tournamentId: number;mapId: number;data: BodyType<TournamentMapUpdate>}
+
+    /**
+ * @summary Update map timing and room access details
+ */
+export const useUpdateTournamentMap = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateTournamentMap>>, TError,UpdateTournamentMapMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateTournamentMap>>,
+        TError,
+        UpdateTournamentMapMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateTournamentMapMutationOptions(options));
     }
 
 export const getSaveMapResultsUrl = (tournamentId: number,

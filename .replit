@@ -23,3 +23,6 @@ timeoutMs = 20000
 
 [userenv.shared]
 ADMIN_EMAIL = "abdulhadi4172@gmail.com"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-6b83eed2-eeaa-4b5f-b8b8-584c99ab4644"

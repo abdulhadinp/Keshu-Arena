@@ -18,6 +18,9 @@ import {
   SaveMapResultsParams,
   SaveMapResultsResponse,
   UpdateTournamentBody,
+  UpdateTournamentMapBody,
+  UpdateTournamentMapParams,
+  UpdateTournamentMapResponse,
   UpdateTournamentParams,
   UpdateTournamentResponse,
   VerifyPlayerCheckInBody,
@@ -425,6 +428,68 @@ router.post(
       roomCode: created!.roomCode,
       roomPassword: created!.roomPassword,
     }));
+  },
+);
+
+router.patch(
+  "/admin/tournaments/:tournamentId/maps/:mapId",
+  requireAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    const params = UpdateTournamentMapParams.safeParse(req.params);
+    const body = UpdateTournamentMapBody.safeParse(req.body);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+    if (!body.success) {
+      res.status(400).json({ error: body.error.message });
+      return;
+    }
+    const [map] = await db
+      .select()
+      .from(tournamentMapsTable)
+      .where(
+        and(
+          eq(tournamentMapsTable.id, params.data.mapId),
+          eq(tournamentMapsTable.tournamentId, params.data.tournamentId),
+        ),
+      );
+    if (!map) {
+      res.status(404).json({ error: "Map not found" });
+      return;
+    }
+
+    const values: Partial<typeof tournamentMapsTable.$inferInsert> = {};
+    if (body.data.name !== undefined) values.name = body.data.name.trim();
+    if (body.data.startsAt !== undefined) {
+      values.startsAt = body.data.startsAt ? new Date(body.data.startsAt) : null;
+    }
+    if (body.data.status !== undefined) values.status = body.data.status;
+    if (body.data.roomCode !== undefined) values.roomCode = body.data.roomCode;
+    if (body.data.roomPassword !== undefined) {
+      values.roomPassword = body.data.roomPassword;
+    }
+    if (Object.keys(values).length === 0) {
+      res.status(400).json({ error: "Provide at least one map field to update" });
+      return;
+    }
+
+    const [updated] = await db
+      .update(tournamentMapsTable)
+      .set(values)
+      .where(eq(tournamentMapsTable.id, map.id))
+      .returning();
+    res.json(
+      UpdateTournamentMapResponse.parse({
+        id: updated!.id,
+        position: updated!.position,
+        name: updated!.name,
+        startsAt: updated!.startsAt,
+        status: updated!.status,
+        roomCode: updated!.roomCode,
+        roomPassword: updated!.roomPassword,
+      }),
+    );
   },
 );
 

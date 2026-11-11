@@ -39,6 +39,8 @@ export * from './tournamentInput';
 export * from './tournamentMap';
 export * from './tournamentMapInput';
 export * from './tournamentMapStatus';
+export * from './tournamentMapUpdate';
+export * from './tournamentMapUpdateStatus';
 export * from './tournamentStatus';
 export * from './tournamentUpdate';
 export * from './uploadUrlRequest';

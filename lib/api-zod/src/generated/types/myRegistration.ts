@@ -5,12 +5,12 @@
  * Tournament management and participant registration API
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminTournamentMap } from './adminTournamentMap';
 import type { Registration } from './registration';
-import type { TournamentMap } from './tournamentMap';
 
 export type MyRegistration = Registration & {
   startsAt: Date;
   entryFeeNpr: number;
-  maps: TournamentMap[];
+  maps: AdminTournamentMap[];
   paymentQrAvailable: boolean;
 };

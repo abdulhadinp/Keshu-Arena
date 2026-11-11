@@ -343,6 +343,33 @@ paths:
           description: Sign in required
         "403":
           description: Administrator access required
+  /admin/tournaments/{tournamentId}/maps/{mapId}:
+    patch:
+      operationId: updateTournamentMap
+      tags: [admin]
+      summary: Update map timing and room access details
+      parameters:
+        - $ref: "#/components/parameters/TournamentId"
+        - $ref: "#/components/parameters/MapId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TournamentMapUpdate"
+      responses:
+        "200":
+          description: Updated map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTournamentMap"
+        "401":
+          description: Sign in required
+        "403":
+          description: Administrator access required
+        "404":
+          description: Map not found
   /admin/tournaments/{tournamentId}/maps/{mapId}/results:
     put:
       operationId: saveMapResults
@@ -550,6 +577,23 @@ components:
         startsAt:
           type: ["string", "null"]
           format: date-time
+        roomCode:
+          type: ["string", "null"]
+        roomPassword:
+          type: ["string", "null"]
+    TournamentMapUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        startsAt:
+          type: ["string", "null"]
+          format: date-time
+        status:
+          type: string
+          enum: [upcoming, live, completed]
         roomCode:
           type: ["string", "null"]
         roomPassword:
@@ -821,7 +865,7 @@ components:
             maps:
               type: array
               items:
-                $ref: "#/components/schemas/TournamentMap"
+                $ref: "#/components/schemas/AdminTournamentMap"
             paymentQrAvailable:
               type: boolean
     PaymentProofInput:

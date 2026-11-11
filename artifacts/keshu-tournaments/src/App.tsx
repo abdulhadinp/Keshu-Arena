@@ -17,7 +17,7 @@ import {
   useGetAdminOverview, useGetPaymentProof, useGetTournament, useGetTournamentLeaderboard,
   useGetTournamentPaymentQr, useListAdminRegistrations, useListAdminTournaments,
   useListMyRegistrations, useListTournamentCheckIns, useListTournaments, useHealthCheck, useRequestUploadUrl,
-  useReviewRegistration, useSaveMapResults, useSubmitPaymentProof, useUpdateTournament,
+  useReviewRegistration, useSaveMapResults, useSubmitPaymentProof, useUpdateTournament, useUpdateTournamentMap,
   useVerifyPlayerCheckIn,
 } from '@workspace/api-client-react';
 import type {
@@ -90,6 +90,13 @@ function when(value?: string | null, options?: Intl.DateTimeFormatOptions) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en-NP', options || { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
+function dateTimeLocal(value?: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
 function getError(error: unknown) {
   const err = error as { status?: number; message?: string; response?: { status?: number; data?: { error?: string } } };
   const status = err?.status || err?.response?.status;
@@ -120,8 +127,8 @@ function StatusPill({ status }: { status: string }) {
     : 'bg-muted text-muted-foreground';
   return <span data-testid={`status-${status}`} className={`inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[.08em] ${style}`}>{status.replaceAll('_', ' ')}</span>;
 }
-function Wordmark({ compact = false }: { compact?: boolean }) {
-  return <Link href="/" data-testid="link-home" className="flex items-center gap-2.5">
+function Wordmark({ compact = false, href = '/', className = '' }: { compact?: boolean; href?: string; className?: string }) {
+  return <Link href={href} data-testid="link-home" className={cx('flex items-center gap-2.5', className)}>
     <span className="grid h-9 w-9 place-items-center rounded-[11px] bg-primary text-white"><Crosshair size={21} strokeWidth={2.4} /></span>
     {!compact && <span className="leading-tight"><b className="font-display block text-[17px] tracking-tight">KESHŪ</b><small className="font-mono text-[9px] font-bold tracking-[.19em] text-muted-foreground">TOURNAMENTS</small></span>}
   </Link>;
@@ -331,6 +338,10 @@ function EntryCard({ entry }: { entry: MyRegistration }) {
     <div className="flex flex-wrap items-start justify-between gap-3 bg-[#202938] p-5 text-white sm:p-6"><div><div className="flex items-center gap-2"><span className="font-mono text-[10px] font-bold tracking-widest text-[#f5ca69]">{entry.tournamentId.toString().padStart(3, '0')} / {entry.teamName}</span><StatusPill status={entry.status} /></div><h2 className="mt-2 font-display text-xl font-bold">{entry.tournamentTitle}</h2><p className="mt-1 text-xs text-white/60">Starts {when(entry.startsAt, { dateStyle: 'medium', timeStyle: 'short' })}</p></div><div className="text-right"><p className="text-[10px] font-bold uppercase tracking-widest text-white/45">Entry fee</p><p className="mt-1 font-display text-lg font-bold">{money(entry.entryFeeNpr)}</p></div></div>
     <div className="p-5 sm:p-6"><div className="flex flex-wrap gap-2">{entry.members.map(m => <span key={m.uid} className="rounded-lg bg-muted px-3 py-2 text-xs font-semibold">{m.gameName} <span className="ml-1 font-mono text-[10px] text-muted-foreground">{m.uid}</span></span>)}</div>
       <div className="mt-5 flex items-start gap-3 rounded-xl border border-border bg-background p-3.5"><div className={cx('mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg', entry.status === 'approved' ? 'bg-[#e1f0e8] text-[#27634f]' : 'bg-[#fff0c8] text-[#785b13]')}>{entry.status === 'approved' ? <BadgeCheck size={17} /> : <Clock3 size={17} />}</div><div><b className="text-sm">{entry.status === 'approved' ? 'Payment approved' : entry.status === 'rejected' ? 'Payment needs attention' : entry.status === 'pending_review' ? 'Proof received · in review' : 'Payment proof needed'}</b><p className="mt-1 text-xs leading-5 text-muted-foreground">{entry.reviewerNote || (entry.status === 'approved' ? 'Your roster is confirmed for this event.' : 'Upload a clear payment receipt to confirm your team spot.')}</p></div></div>
+      <section className="mt-4 rounded-xl border border-border bg-background p-4" data-testid={`entry-lobby-details-${entry.id}`}>
+        <div className="flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Lobby details</h3><p className="mt-1 text-xs text-muted-foreground">{entry.status === 'approved' ? 'Map timing and room access for your team.' : 'Map start times are listed below. Room access unlocks after payment approval.'}</p></div>{entry.status === 'approved' && <BadgeCheck size={18} className="shrink-0 text-secondary" />}</div>
+        {entry.maps.length ? <div className="mt-3 divide-y divide-border">{entry.maps.map(map => <div key={map.id} className="grid gap-2 py-3 sm:grid-cols-[1fr_1fr]"><div><p className="text-xs font-bold">{map.position}. {map.name}</p><p className="mt-1 text-[11px] text-muted-foreground">{when(map.startsAt)}</p></div>{entry.status === 'approved' ? <div className="grid grid-cols-2 gap-2 text-[11px]"><div className="rounded-lg bg-muted/70 px-2.5 py-2"><span className="block text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Room code</span><b className="mt-1 block break-all font-mono">{map.roomCode || 'Not shared yet'}</b></div><div className="rounded-lg bg-muted/70 px-2.5 py-2"><span className="block text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Password</span><b className="mt-1 block break-all font-mono">{map.roomPassword || 'Not shared yet'}</b></div></div> : <div className="flex items-center gap-2 text-[11px] font-semibold text-muted-foreground"><Shield size={13} /> Room access locked</div>}</div>)}</div> : <p className="mt-3 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">The organizer has not posted the map schedule yet.</p>}
+      </section>
       {entry.status !== 'approved' && entry.status !== 'pending_review' && <div className="mt-4"><label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-4 text-sm font-bold transition hover:border-primary hover:bg-primary/5"><FileImage size={17} className="text-primary" />{file ? file.name : entry.paymentProofPath ? 'Choose a replacement receipt' : 'Choose payment receipt'}<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const selected = e.target.files?.[0]; setFile(selected || null); setError(''); }} data-testid={`input-payment-proof-${entry.id}`} /></label><p className="mt-1.5 text-[10px] text-muted-foreground">JPEG, PNG or WebP · max 10 MB · uploaded privately</p>
         {file && <Button disabled={busy} onClick={sendFile} className="mt-3 w-full" testId={`button-upload-proof-${entry.id}`}><Upload size={15} />{busy ? 'Uploading securely…' : 'Upload payment proof'}</Button>}
         {message && <p role="status" className="mt-2 text-xs font-semibold text-secondary">{message}</p>}{error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}</div>}
@@ -352,7 +363,7 @@ function ClerkQueryClientCacheInvalidator() {
 }
 function SignInPage() { return <AuthScreen><SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} /></AuthScreen>; }
 function SignUpPage() { return <AuthScreen><SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} /></AuthScreen>; }
-function AuthScreen({ children }: { children: ReactNode }) { return <div className="noise flex min-h-[100dvh] flex-col items-center justify-center bg-[#e9e5d9] px-4 py-8"><Link href="/" className="mb-6"><Wordmark /></Link>{children}<p className="mt-5 max-w-sm text-center text-xs text-muted-foreground">Keshu tournaments are community-run events for Free Fire players in Nepal.</p></div>; }
+function AuthScreen({ children }: { children: ReactNode }) { return <div className="noise flex min-h-[100dvh] flex-col items-center justify-center bg-[#e9e5d9] px-4 py-8"><Wordmark className="mb-6" />{children}<p className="mt-5 max-w-sm text-center text-xs text-muted-foreground">Keshu tournaments are community-run events for Free Fire players in Nepal.</p></div>; }
 function HomeRedirect() { return <HomePage />; }
 function MyEntriesRoute() { const { isSignedIn, isLoaded } = useUser(); if (!isLoaded) return <div className="min-h-[100dvh] p-8"><div className="skeleton mx-auto h-40 max-w-4xl rounded-2xl" /></div>; return isSignedIn ? <MyEntriesPage /> : <Redirect to="/sign-in" />; }
 function RoutedErrorBoundary({ children }: { children: ReactNode }) { const [location] = useLocation(); return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>; }
@@ -360,7 +371,7 @@ function AdminShell({ children, active }: { children: ReactNode; active: string 
   const { user } = useUser(); const { signOut } = useClerk();
   const nav = [['/admin', 'Overview', LayoutDashboard], ['/admin/tournaments', 'Tournaments', Gamepad2], ['/admin/registrations', 'Payment review', Coins]] as const;
   return <div className="min-h-[100dvh] bg-[#f1efe8] md:flex"><aside className="hidden w-[248px] shrink-0 flex-col bg-[#202938] px-5 py-6 text-[#fff9ed] md:flex"><Wordmark /><p className="mb-3 mt-10 px-3 font-mono text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Operations desk</p><nav className="space-y-1">{nav.map(([href, label, Icon]) => <Link key={href} href={href} className={cx('flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition', active === href ? 'bg-white/10 text-[#f5ca69]' : 'text-white/65 hover:bg-white/5 hover:text-white')}><Icon size={17} />{label}</Link>)}</nav><div className="mt-auto rounded-xl border border-white/10 bg-white/5 p-3"><p className="truncate text-xs font-bold">{user?.fullName || user?.primaryEmailAddress?.emailAddress || 'Organizer'}</p><p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-white/45">Signed in</p><button onClick={() => signOut({ redirectUrl: basePath || '/' })} className="mt-3 flex items-center gap-2 text-xs text-white/65 hover:text-white" data-testid="button-admin-signout"><LogOut size={13} /> Sign out</button></div></aside>
-    <div className="min-w-0 flex-1"><header className="flex min-h-[70px] items-center justify-between border-b border-border bg-background px-4 sm:px-7"><Link href="/admin" className="flex items-center gap-2 md:hidden"><Wordmark compact /><b className="text-sm">Ops desk</b></Link><div className="hidden items-center gap-2 text-xs font-semibold text-muted-foreground md:flex"><Activity size={15} className="text-secondary" /> Tournament operations</div><div className="flex items-center gap-3"><span className="hidden text-xs font-semibold text-muted-foreground sm:inline">{user?.primaryEmailAddress?.emailAddress}</span><Link href="/" className="rounded-lg px-3 py-2 text-xs font-bold text-muted-foreground hover:bg-muted">View public site</Link></div></header>
+    <div className="min-w-0 flex-1"><header className="flex min-h-[70px] items-center justify-between border-b border-border bg-background px-4 sm:px-7"><div className="flex items-center gap-2 md:hidden"><Wordmark compact href="/admin" /><b className="text-sm">Ops desk</b></div><div className="hidden items-center gap-2 text-xs font-semibold text-muted-foreground md:flex"><Activity size={15} className="text-secondary" /> Tournament operations</div><div className="flex items-center gap-3"><span className="hidden text-xs font-semibold text-muted-foreground sm:inline">{user?.primaryEmailAddress?.emailAddress}</span><Link href="/" className="rounded-lg px-3 py-2 text-xs font-bold text-muted-foreground hover:bg-muted">View public site</Link></div></header>
       <div className="border-b border-border bg-background px-3 py-2 md:hidden"><nav className="flex gap-2 overflow-x-auto">{nav.map(([href, label]) => <Link key={href} href={href} className={cx('whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold', active === href ? 'bg-[#202938] text-white' : 'bg-muted text-muted-foreground')}>{label}</Link>)}</nav></div>
       <main className="mx-auto max-w-7xl p-4 sm:p-7 lg:p-9">{children}</main></div></div>;
 }
@@ -391,24 +402,51 @@ function AdminRegistrationRow({ row, compact = false }: { row: AdminRegistration
 function AdminTournamentsPage() {
   const query = useListAdminTournaments();
   const create = useCreateTournament();
+  const uploadQr = useRequestUploadUrl();
   const cache = useQueryClient();
   const [open, setOpen] = useState(false);
   const [err, setErr] = useState('');
+  const [qrError, setQrError] = useState('');
+  const [qrFile, setQrFile] = useState<File | null>(null);
   const [form, setForm] = useState({ title: '', description: '', mode: 'BR', teamSize: '4', entryFeeNpr: '150', maxTeams: '12', startsAt: '', registrationDeadline: '', maps: 'Bermuda, Purgatory, Alpine' });
-  const submit = (e: FormEvent) => {
-    e.preventDefault(); setErr('');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setErr(''); setQrError('');
+    if (qrFile && (!['image/jpeg', 'image/png', 'image/webp'].includes(qrFile.type) || qrFile.size > 10 * 1024 * 1024)) {
+      setQrError(qrFile.size > 10 * 1024 * 1024 ? 'QR image must be 10 MB or smaller.' : 'Choose a JPEG, PNG, or WebP image.');
+      return;
+    }
+    let paymentQrPath: string | null = null;
+    if (qrFile) {
+      try {
+        const signed = await uploadQr.mutateAsync({ data: { name: qrFile.name, size: qrFile.size, contentType: qrFile.type as 'image/jpeg' | 'image/png' | 'image/webp', purpose: 'payment_qr' } });
+        const put = await fetch(signed.uploadURL, { method: 'PUT', headers: { 'Content-Type': qrFile.type }, body: qrFile });
+        if (!put.ok) throw new Error('The QR image could not be uploaded. Please choose it again and retry.');
+        paymentQrPath = signed.objectPath;
+      } catch (error) {
+        setQrError(getError(error).message);
+        return;
+      }
+    }
     const data: TournamentInput = {
       title: form.title.trim(), description: form.description.trim(), mode: form.mode as 'BR' | 'CS',
       teamSize: Number(form.teamSize) as 1 | 2 | 4, entryFeeNpr: Number(form.entryFeeNpr), maxTeams: Number(form.maxTeams),
       startsAt: new Date(form.startsAt).toISOString(), registrationDeadline: form.registrationDeadline ? new Date(form.registrationDeadline).toISOString() : null,
       status: 'open', mapNames: form.maps.split(',').map(v => v.trim()).filter(Boolean), killPointValue: 1,
-      placementPoints: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+      placementPoints: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], paymentQrPath,
     };
-    create.mutate({ data }, { onSuccess: () => { cache.invalidateQueries({ queryKey: getListAdminTournamentsQueryKey() }); cache.invalidateQueries({ queryKey: getListTournamentsQueryKey() }); cache.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() }); setOpen(false); }, onError: e => setErr(getError(e).message) });
+    try {
+      await create.mutateAsync({ data });
+      cache.invalidateQueries({ queryKey: getListAdminTournamentsQueryKey() }); cache.invalidateQueries({ queryKey: getListTournamentsQueryKey() }); cache.invalidateQueries({ queryKey: getGetAdminOverviewQueryKey() });
+      setOpen(false); setQrFile(null); setErr(''); setQrError('');
+    } catch (error) { setErr(getError(error).message); }
   };
   return <AdminShell active="/admin/tournaments"><PageHeading eyebrow="Event control" title="Tournaments" description="Create events, update their running state, and configure the details players see." action={<Button onClick={() => setOpen(true)} testId="button-create-tournament"><Plus size={16} /> New tournament</Button>} />
     {query.error ? <AccessState error={query.error} retry={() => query.refetch()} /> : query.isLoading ? <div className="skeleton h-56 rounded-2xl" /> : query.data?.length ? <div className="overflow-hidden rounded-[20px] border border-border bg-card"><div className="hidden grid-cols-[1.5fr_.7fr_.8fr_.7fr_auto] gap-3 border-b border-border bg-muted/60 px-5 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground md:grid"><span>Event</span><span>Mode</span><span>Start</span><span>Teams</span><span>State</span></div>{query.data.map(t => <AdminTournamentRow key={t.id} tournament={t} />)}</div> : <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center"><Gamepad2 className="mx-auto text-secondary" /><h2 className="mt-3 font-display text-xl font-bold">No tournaments yet</h2><p className="mt-1 text-sm text-muted-foreground">Create your first event and open the lobby.</p><Button onClick={() => setOpen(true)} className="mt-4"><Plus size={15} /> Create tournament</Button></div>}
-    {open && <Modal title="Create a tournament" close={() => setOpen(false)}><form className="space-y-4" onSubmit={submit}><Field label="Event title"><input required maxLength={120} className={inputClass} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Friday Night Bermuda" data-testid="input-event-title" /></Field><Field label="Description"><textarea maxLength={2000} className={`${inputClass} min-h-20`} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="A few words for your players" data-testid="input-event-description" /></Field><div className="grid gap-3 sm:grid-cols-2"><Field label="Mode"><select className={inputClass} value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })} data-testid="select-event-mode"><option value="BR">Battle Royale</option><option value="CS">Clash Squad</option></select></Field><Field label="Squad size"><select className={inputClass} value={form.teamSize} onChange={e => setForm({ ...form, teamSize: e.target.value })} data-testid="select-team-size"><option value="1">Solo</option><option value="2">Duo</option><option value="4">Squad · 4</option></select></Field><Field label="Entry fee (NPR)"><input type="number" min="0" required className={inputClass} value={form.entryFeeNpr} onChange={e => setForm({ ...form, entryFeeNpr: e.target.value })} data-testid="input-entry-fee" /></Field><Field label="Team capacity"><input type="number" min="1" required className={inputClass} value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} data-testid="input-capacity" /></Field><Field label="Start time"><input type="datetime-local" required className={inputClass} value={form.startsAt} onChange={e => setForm({ ...form, startsAt: e.target.value })} data-testid="input-start-time" /></Field><Field label="Registration deadline"><input type="datetime-local" className={inputClass} value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} data-testid="input-registration-deadline" /></Field></div><Field label="Maps" hint="Separate map names with commas."><input className={inputClass} value={form.maps} onChange={e => setForm({ ...form, maps: e.target.value })} data-testid="input-map-names" /></Field>{err && <p role="alert" className="text-sm text-destructive">{err}</p>}<div className="flex gap-3 pt-2"><Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" className="flex-1" disabled={create.isPending}>{create.isPending ? 'Creating…' : 'Create event'}</Button></div></form></Modal>}
+    {open && <Modal title="Create a tournament" close={() => setOpen(false)}><form className="space-y-4" onSubmit={submit}><Field label="Event title"><input required maxLength={120} className={inputClass} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Friday Night Bermuda" data-testid="input-event-title" /></Field><Field label="Description"><textarea maxLength={2000} className={`${inputClass} min-h-20`} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="A few words for your players" data-testid="input-event-description" /></Field><div className="grid gap-3 sm:grid-cols-2"><Field label="Mode"><select className={inputClass} value={form.mode} onChange={e => setForm({ ...form, mode: e.target.value })} data-testid="select-event-mode"><option value="BR">Battle Royale</option><option value="CS">Clash Squad</option></select></Field><Field label="Squad size"><select className={inputClass} value={form.teamSize} onChange={e => setForm({ ...form, teamSize: e.target.value })} data-testid="select-team-size"><option value="1">Solo</option><option value="2">Duo</option><option value="4">Squad · 4</option></select></Field><Field label="Entry fee (NPR)"><input type="number" min="0" required className={inputClass} value={form.entryFeeNpr} onChange={e => setForm({ ...form, entryFeeNpr: e.target.value })} data-testid="input-entry-fee" /></Field><Field label="Team capacity"><input type="number" min="1" required className={inputClass} value={form.maxTeams} onChange={e => setForm({ ...form, maxTeams: e.target.value })} data-testid="input-capacity" /></Field><Field label="Start time"><input type="datetime-local" required className={inputClass} value={form.startsAt} onChange={e => setForm({ ...form, startsAt: e.target.value })} data-testid="input-start-time" /></Field><Field label="Registration deadline"><input type="datetime-local" className={inputClass} value={form.registrationDeadline} onChange={e => setForm({ ...form, registrationDeadline: e.target.value })} data-testid="input-registration-deadline" /></Field></div><Field label="Maps" hint="Separate map names with commas."><input className={inputClass} value={form.maps} onChange={e => setForm({ ...form, maps: e.target.value })} data-testid="input-map-names" /></Field>
+      <Field label="eSewa payment QR" hint="Optional · JPEG, PNG or WebP · max 10 MB. Uploaded privately."><input type="file" accept="image/jpeg,image/png,image/webp" className={`${inputClass} file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-xs file:font-bold`} onChange={e => { const selected = e.target.files?.[0] || null; setQrError(''); if (selected && selected.size > 10 * 1024 * 1024) { setQrFile(null); setQrError('QR image must be 10 MB or smaller.'); e.target.value = ''; return; } if (selected && !['image/jpeg', 'image/png', 'image/webp'].includes(selected.type)) { setQrFile(null); setQrError('Choose a JPEG, PNG, or WebP image.'); e.target.value = ''; return; } setQrFile(selected); }} data-testid="input-payment-qr" /></Field>
+      {qrFile && <p className="text-xs font-semibold text-secondary" data-testid="text-qr-selected">Selected: {qrFile.name}</p>}
+      {qrError && <p role="alert" className="rounded-xl bg-[#fff0ec] p-3 text-sm text-[#9e3a2a]" data-testid="error-payment-qr">{qrError}</p>}
+      {err && <p role="alert" className="rounded-xl bg-[#fff0ec] p-3 text-sm text-[#9e3a2a]" data-testid="error-create-tournament">{err}</p>}<div className="flex gap-3 pt-2"><Button variant="secondary" className="flex-1" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" className="flex-1" disabled={create.isPending || uploadQr.isPending}>{uploadQr.isPending ? 'Uploading QR…' : create.isPending ? 'Creating…' : 'Create event'}</Button></div></form></Modal>}
   </AdminShell>;
 }
 function AdminTournamentRow({ tournament }: { tournament: AdminTournament }) {
@@ -423,12 +461,15 @@ function AdminTournamentDetailPage() {
   const query = useListAdminTournaments();
   const tournament = query.data?.find(t => t.id === id);
   const update = useUpdateTournament(); const addMap = useCreateTournamentMap();
+  const updateMap = useUpdateTournamentMap();
   const checkins = useListTournamentCheckIns(id, { query: { queryKey: getListTournamentCheckInsQueryKey(id), enabled: Number.isFinite(id) } });
   const verify = useVerifyPlayerCheckIn(); const saveResults = useSaveMapResults();
   const leaderboard = useGetTournamentLeaderboard(id, { query: { queryKey: getGetTournamentLeaderboardQueryKey(id), enabled: Number.isFinite(id) } });
   const cache = useQueryClient();
   const [draft, setDraft] = useState<Partial<AdminTournament>>({});
   const [mapName, setMapName] = useState('');
+  const [mapDrafts, setMapDrafts] = useState<Record<number, { roomCode: string; roomPassword: string; startsAt: string }>>({});
+  const [mapSaveError, setMapSaveError] = useState<Record<number, string>>({});
   const [uid, setUid] = useState(''); const [checkMessage, setCheckMessage] = useState(''); const [checkError, setCheckError] = useState('');
   const [mapId, setMapId] = useState(''); const [results, setResults] = useState<Record<number, { placement: string; kills: string }>>({});
   const [resultMessage, setResultMessage] = useState('');
@@ -438,6 +479,21 @@ function AdminTournamentDetailPage() {
   };
   const onSettings = (e: FormEvent) => { e.preventDefault(); if (!tournament) return; update.mutate({ tournamentId: id, data: { ...draft, entryFeeNpr: Number(draft.entryFeeNpr), maxTeams: Number(draft.maxTeams), killPointValue: Number(draft.killPointValue) } }, { onSuccess: invalidateEvent }); };
   const onMap = (e: FormEvent) => { e.preventDefault(); if (!mapName.trim()) return; addMap.mutate({ tournamentId: id, data: { name: mapName.trim() } }, { onSuccess: () => { setMapName(''); invalidateEvent(); } }); };
+  const saveMapAccess = (mapId: number, values: { roomCode: string; roomPassword: string; startsAt: string }) => {
+    setMapSaveError(current => ({ ...current, [mapId]: '' }));
+    updateMap.mutate({
+      tournamentId: id,
+      mapId,
+      data: {
+        roomCode: values.roomCode.trim() || null,
+        roomPassword: values.roomPassword.trim() || null,
+        startsAt: values.startsAt ? new Date(values.startsAt).toISOString() : null,
+      },
+    }, {
+      onSuccess: invalidateEvent,
+      onError: error => setMapSaveError(current => ({ ...current, [mapId]: getError(error).message })),
+    });
+  };
   const onCheckin = (e: FormEvent) => { e.preventDefault(); setCheckMessage(''); setCheckError(''); verify.mutate({ tournamentId: id, data: { uid: uid.trim() } }, { onSuccess: r => { setCheckMessage(`${r.gameName} · ${r.teamName} checked in.`); setUid(''); cache.invalidateQueries({ queryKey: getListTournamentCheckInsQueryKey(id) }); }, onError: e => setCheckError(getError(e).message) }); };
   const onResults = (e: FormEvent) => {
     e.preventDefault(); if (!mapId) return;
@@ -451,7 +507,16 @@ function AdminTournamentDetailPage() {
         <section className="rounded-[20px] border border-border bg-card p-5"><div className="flex items-center gap-2"><LayoutDashboard size={17} className="text-primary" /><h2 className="font-display text-xl font-bold">Event settings</h2></div>
           <form onSubmit={onSettings} className="mt-5 space-y-3"><Field label="Title"><input className={inputClass} value={draft.title || ''} onChange={e => setDraft({ ...draft, title: e.target.value })} /></Field><Field label="Description"><textarea className={`${inputClass} min-h-20`} value={draft.description || ''} onChange={e => setDraft({ ...draft, description: e.target.value })} /></Field><div className="grid grid-cols-2 gap-3"><Field label="Status"><select className={inputClass} value={draft.status || tournament.status} onChange={e => setDraft({ ...draft, status: e.target.value as AdminTournament['status'] })}>{['draft','open','full','live','completed','cancelled'].map(s => <option value={s} key={s}>{s}</option>)}</select></Field><Field label="Entry fee"><input type="number" min="0" className={inputClass} value={draft.entryFeeNpr ?? ''} onChange={e => setDraft({ ...draft, entryFeeNpr: Number(e.target.value) })} /></Field><Field label="Capacity"><input type="number" min="1" className={inputClass} value={draft.maxTeams ?? ''} onChange={e => setDraft({ ...draft, maxTeams: Number(e.target.value) })} /></Field><Field label="Points per kill"><input type="number" min="0" className={inputClass} value={draft.killPointValue ?? ''} onChange={e => setDraft({ ...draft, killPointValue: Number(e.target.value) })} /></Field></div><Field label="Placement scoring" hint="Comma-separated points for each finishing place."><input className={inputClass} value={draft.placementPoints?.join(', ') || ''} onChange={e => setDraft({ ...draft, placementPoints: e.target.value.split(',').map(Number).filter(n => Number.isFinite(n)) })} /></Field><Button type="submit" disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save event settings'}</Button></form>
         </section>
-        <section className="rounded-[20px] border border-border bg-card p-5"><div className="flex items-center gap-2"><Map size={17} className="text-secondary" /><h2 className="font-display text-xl font-bold">Map sequence</h2></div><div className="mt-4 space-y-2">{tournament.maps?.map((m, i) => <div key={m.id} className="flex items-center gap-3 rounded-xl bg-muted/60 p-3"><span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span><b className="flex-1 text-sm">{m.name}</b><StatusPill status={m.status} /></div>)}</div><form onSubmit={onMap} className="mt-4 flex gap-2"><input className={inputClass} value={mapName} onChange={e => setMapName(e.target.value)} placeholder="Add a map" data-testid="input-add-map" /><Button type="submit" disabled={addMap.isPending} testId="button-add-map"><Plus size={15} /> Add</Button></form></section>
+        <section className="rounded-[20px] border border-border bg-card p-5"><div className="flex items-center gap-2"><Map size={17} className="text-secondary" /><h2 className="font-display text-xl font-bold">Map sequence & room access</h2></div><p className="mt-1 text-xs text-muted-foreground">Room credentials are private organizer settings and are only returned to approved teams.</p>
+          <div className="mt-4 space-y-3">{tournament.maps?.map((m, i) => {
+            const values = mapDrafts[m.id] || { roomCode: m.roomCode || '', roomPassword: m.roomPassword || '', startsAt: dateTimeLocal(m.startsAt) };
+            return <div key={m.id} className="rounded-xl border border-border bg-muted/35 p-3.5" data-testid={`map-access-${m.id}`}>
+              <div className="mb-3 flex items-center gap-3"><span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, '0')}</span><b className="flex-1 text-sm">{m.name}</b><StatusPill status={m.status} /></div>
+              <div className="grid gap-3 sm:grid-cols-2"><Field label="Start time"><input type="datetime-local" className={inputClass} value={values.startsAt} onChange={e => setMapDrafts(current => ({ ...current, [m.id]: { ...values, startsAt: e.target.value } }))} data-testid={`input-map-start-${m.id}`} /></Field><Field label="Room code"><input className={inputClass} value={values.roomCode} onChange={e => setMapDrafts(current => ({ ...current, [m.id]: { ...values, roomCode: e.target.value } }))} placeholder="Enter room code" data-testid={`input-room-code-${m.id}`} /></Field><Field label="Room password"><input type="password" className={inputClass} value={values.roomPassword} onChange={e => setMapDrafts(current => ({ ...current, [m.id]: { ...values, roomPassword: e.target.value } }))} placeholder="Enter room password" data-testid={`input-room-password-${m.id}`} /></Field></div>
+              {mapSaveError[m.id] && <p role="alert" className="mt-2 text-xs text-destructive">{mapSaveError[m.id]}</p>}
+              <Button className="mt-3" variant="secondary" disabled={updateMap.isPending} onClick={() => saveMapAccess(m.id, values)} testId={`button-save-map-access-${m.id}`}>{updateMap.isPending ? 'Saving map…' : 'Save map details'}</Button>
+            </div>;
+          })}</div><form onSubmit={onMap} className="mt-4 flex gap-2"><input className={inputClass} value={mapName} onChange={e => setMapName(e.target.value)} placeholder="Add a map" data-testid="input-add-map" /><Button type="submit" disabled={addMap.isPending} testId="button-add-map"><Plus size={15} /> Add</Button></form></section>
         <section className="rounded-[20px] border border-border bg-card p-5"><div className="flex items-center gap-2"><CheckCircle2 size={17} className="text-secondary" /><h2 className="font-display text-xl font-bold">UID check-in</h2></div><p className="mt-1 text-xs text-muted-foreground">Verify a player's UID against the approved roster before the match starts.</p><form onSubmit={onCheckin} className="mt-4 flex gap-2"><input required className={inputClass} value={uid} onChange={e => setUid(e.target.value)} placeholder="Enter Free Fire UID" data-testid="input-checkin-uid" /><Button type="submit" disabled={verify.isPending}>{verify.isPending ? 'Checking…' : 'Verify UID'}</Button></form>{checkMessage && <p role="status" className="mt-3 text-sm font-semibold text-secondary">{checkMessage}</p>}{checkError && <p role="alert" className="mt-3 text-sm text-destructive">{checkError}</p>}
           <QueryState loading={checkins.isLoading} error={checkins.error} onRetry={() => checkins.refetch()} />
           {!checkins.isLoading && !checkins.error && <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">{(checkins.data || []).map(row => <div key={row.registrationId} className="rounded-xl border border-border p-3"><div className="flex justify-between gap-2"><b className="text-sm">{row.teamName}</b><span className="font-mono text-[10px] text-muted-foreground">{row.checkedInCount}/{row.members.length} checked in</span></div><div className="mt-2 flex flex-wrap gap-2">{row.members.map(m => <span className={cx('rounded-md px-2 py-1 text-[10px]', m.checkedIn ? 'bg-[#e1f0e8] text-[#27634f]' : 'bg-muted text-muted-foreground')} key={m.uid}>{m.gameName} · {m.uid}{m.checkedIn ? ' · in' : ''}</span>)}</div></div>)}</div>}

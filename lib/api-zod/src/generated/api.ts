@@ -227,7 +227,10 @@ export const ListMyRegistrationsResponseItem = zod.object({
   "name": zod.string(),
   "startsAt": zod.coerce.date().nullable(),
   "status": zod.enum(['upcoming', 'live', 'completed'])
-})),
+}).and(zod.object({
+  "roomCode": zod.string().nullish(),
+  "roomPassword": zod.string().nullish()
+}))),
   "paymentQrAvailable": zod.boolean()
 }))
 export const ListMyRegistrationsResponse = zod.array(ListMyRegistrationsResponseItem)
@@ -589,6 +592,42 @@ export const CreateTournamentMapBody = zod.object({
 })
 
 export const CreateTournamentMapResponse = zod.object({
+  "id": zod.number().int(),
+  "position": zod.number().int(),
+  "name": zod.string(),
+  "startsAt": zod.coerce.date().nullable(),
+  "status": zod.enum(['upcoming', 'live', 'completed'])
+}).and(zod.object({
+  "roomCode": zod.string().nullish(),
+  "roomPassword": zod.string().nullish()
+}))
+
+
+/**
+ * @summary Update map timing and room access details
+ */
+
+
+
+
+export const UpdateTournamentMapParams = zod.object({
+  "tournamentId": zod.coerce.number().int().min(1),
+  "mapId": zod.coerce.number().int().min(1)
+})
+
+export const updateTournamentMapBodyNameMax = 80;
+
+
+
+export const UpdateTournamentMapBody = zod.object({
+  "name": zod.string().min(1).max(updateTournamentMapBodyNameMax).optional(),
+  "startsAt": zod.coerce.date().nullish(),
+  "status": zod.enum(['upcoming', 'live', 'completed']).optional(),
+  "roomCode": zod.string().nullish(),
+  "roomPassword": zod.string().nullish()
+})
+
+export const UpdateTournamentMapResponse = zod.object({
   "id": zod.number().int(),
   "position": zod.number().int(),
   "name": zod.string(),
