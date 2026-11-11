@@ -35,6 +35,11 @@ import type {
   MapResultsInput,
   MyRegistration,
   PaymentProofInput,
+  PlayerInput,
+  PlayerProfile,
+  PlayerProfileResponse,
+  PlayerTeam,
+  PlayerTeamInput,
   Registration,
   RegistrationInput,
   RegistrationReviewInput,
@@ -633,6 +638,499 @@ export function useListMyRegistrations<TData = Awaited<ReturnType<typeof listMyR
 
 
 
+
+export const getGetMyPlayerProfileUrl = () => {
+
+
+
+
+  return `/api/me/profile`
+}
+
+/**
+ * @summary Get the signed-in player's saved game profile
+ */
+export const getMyPlayerProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<PlayerProfileResponse> => {
+
+  return customFetch<PlayerProfileResponse>(getGetMyPlayerProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyPlayerProfileQueryKey = () => {
+    return [
+    `/api/me/profile`
+    ] as const;
+    }
+
+
+export const getGetMyPlayerProfileQueryOptions = <TData = Awaited<ReturnType<typeof getMyPlayerProfile>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyPlayerProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyPlayerProfileQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyPlayerProfile>>> = ({ signal }) => getMyPlayerProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyPlayerProfile>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyPlayerProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getMyPlayerProfile>>>
+export type GetMyPlayerProfileQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the signed-in player's saved game profile
+ */
+
+export function useGetMyPlayerProfile<TData = Awaited<ReturnType<typeof getMyPlayerProfile>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyPlayerProfile>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyPlayerProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveMyPlayerProfileUrl = () => {
+
+
+
+
+  return `/api/me/profile`
+}
+
+/**
+ * @summary Save the signed-in player's game name and UID
+ */
+export const saveMyPlayerProfile = async (playerInput: PlayerInput, options?: Parameters<typeof customFetch>[1]): Promise<PlayerProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PlayerProfile>(getSaveMyPlayerProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(playerInput)
+  }
+);}
+
+
+
+
+
+export const getSaveMyPlayerProfileMutationKey = () => ['saveMyPlayerProfile'] as const;
+
+export const getSaveMyPlayerProfileMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMyPlayerProfile>>, TError,SaveMyPlayerProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveMyPlayerProfile>>, TError,SaveMyPlayerProfileMutationVariables, TContext> => {
+
+const mutationKey = getSaveMyPlayerProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveMyPlayerProfile>>, SaveMyPlayerProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveMyPlayerProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveMyPlayerProfileMutationResult = NonNullable<Awaited<ReturnType<typeof saveMyPlayerProfile>>>
+    export type SaveMyPlayerProfileMutationBody = BodyType<PlayerInput>
+    export type SaveMyPlayerProfileMutationError = ErrorType<void>
+    export type SaveMyPlayerProfileMutationVariables = {data: BodyType<PlayerInput>}
+
+    /**
+ * @summary Save the signed-in player's game name and UID
+ */
+export const useSaveMyPlayerProfile = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMyPlayerProfile>>, TError,SaveMyPlayerProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveMyPlayerProfile>>,
+        TError,
+        SaveMyPlayerProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveMyPlayerProfileMutationOptions(options));
+    }
+
+export const getListMyTeamsUrl = () => {
+
+
+
+
+  return `/api/me/teams`
+}
+
+/**
+ * @summary List the signed-in player's saved teams
+ */
+export const listMyTeams = async ( options?: Parameters<typeof customFetch>[1]): Promise<PlayerTeam[]> => {
+
+  return customFetch<PlayerTeam[]>(getListMyTeamsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyTeamsQueryKey = () => {
+    return [
+    `/api/me/teams`
+    ] as const;
+    }
+
+
+export const getListMyTeamsQueryOptions = <TData = Awaited<ReturnType<typeof listMyTeams>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyTeams>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyTeamsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyTeams>>> = ({ signal }) => listMyTeams({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyTeams>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyTeamsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyTeams>>>
+export type ListMyTeamsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List the signed-in player's saved teams
+ */
+
+export function useListMyTeams<TData = Awaited<ReturnType<typeof listMyTeams>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyTeams>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyTeamsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMyTeamUrl = () => {
+
+
+
+
+  return `/api/me/teams`
+}
+
+/**
+ * @summary Create a reusable duo or squad
+ */
+export const createMyTeam = async (playerTeamInput: PlayerTeamInput, options?: Parameters<typeof customFetch>[1]): Promise<PlayerTeam> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PlayerTeam>(getCreateMyTeamUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(playerTeamInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMyTeamMutationKey = () => ['createMyTeam'] as const;
+
+export const getCreateMyTeamMutationOptions = <TError = ErrorType<ErrorEnvelope | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMyTeam>>, TError,CreateMyTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMyTeam>>, TError,CreateMyTeamMutationVariables, TContext> => {
+
+const mutationKey = getCreateMyTeamMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMyTeam>>, CreateMyTeamMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMyTeam(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMyTeamMutationResult = NonNullable<Awaited<ReturnType<typeof createMyTeam>>>
+    export type CreateMyTeamMutationBody = BodyType<PlayerTeamInput>
+    export type CreateMyTeamMutationError = ErrorType<ErrorEnvelope | void>
+    export type CreateMyTeamMutationVariables = {data: BodyType<PlayerTeamInput>}
+
+    /**
+ * @summary Create a reusable duo or squad
+ */
+export const useCreateMyTeam = <TError = ErrorType<ErrorEnvelope | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMyTeam>>, TError,CreateMyTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMyTeam>>,
+        TError,
+        CreateMyTeamMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMyTeamMutationOptions(options));
+    }
+
+export const getUpdateMyTeamUrl = (teamId: number,) => {
+
+
+
+
+  return `/api/me/teams/${teamId}`
+}
+
+/**
+ * @summary Update one of the signed-in player's teams
+ */
+export const updateMyTeam = async (teamId: number,
+    playerTeamInput: PlayerTeamInput, options?: Parameters<typeof customFetch>[1]): Promise<PlayerTeam> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PlayerTeam>(getUpdateMyTeamUrl(teamId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(playerTeamInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyTeamMutationKey = () => ['updateMyTeam'] as const;
+
+export const getUpdateMyTeamMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyTeam>>, TError,UpdateMyTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyTeam>>, TError,UpdateMyTeamMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyTeamMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyTeam>>, UpdateMyTeamMutationVariables> = (props) => {
+          const {teamId,data} = props ?? {};
+
+          return  updateMyTeam(teamId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyTeamMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyTeam>>>
+    export type UpdateMyTeamMutationBody = BodyType<PlayerTeamInput>
+    export type UpdateMyTeamMutationError = ErrorType<void>
+    export type UpdateMyTeamMutationVariables = {teamId: number;data: BodyType<PlayerTeamInput>}
+
+    /**
+ * @summary Update one of the signed-in player's teams
+ */
+export const useUpdateMyTeam = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyTeam>>, TError,UpdateMyTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyTeam>>,
+        TError,
+        UpdateMyTeamMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyTeamMutationOptions(options));
+    }
+
+export const getDeleteMyTeamUrl = (teamId: number,) => {
+
+
+
+
+  return `/api/me/teams/${teamId}`
+}
+
+/**
+ * @summary Delete one of the signed-in player's teams
+ */
+export const deleteMyTeam = async (teamId: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteMyTeamUrl(teamId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMyTeamMutationKey = () => ['deleteMyTeam'] as const;
+
+export const getDeleteMyTeamMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyTeam>>, TError,DeleteMyTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyTeam>>, TError,DeleteMyTeamMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMyTeamMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyTeam>>, DeleteMyTeamMutationVariables> = (props) => {
+          const {teamId} = props ?? {};
+
+          return  deleteMyTeam(teamId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyTeamMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyTeam>>>
+
+    export type DeleteMyTeamMutationError = ErrorType<void>
+    export type DeleteMyTeamMutationVariables = {teamId: number}
+
+    /**
+ * @summary Delete one of the signed-in player's teams
+ */
+export const useDeleteMyTeam = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyTeam>>, TError,DeleteMyTeamMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyTeam>>,
+        TError,
+        DeleteMyTeamMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMyTeamMutationOptions(options));
+    }
 
 export const getSubmitPaymentProofUrl = (registrationId: number,) => {
 

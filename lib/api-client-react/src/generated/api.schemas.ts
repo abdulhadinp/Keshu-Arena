@@ -69,6 +69,36 @@ export type Player = PlayerInput & {
   checkedIn: boolean;
 };
 
+export type PlayerProfile = PlayerInput & {
+  updatedAt: string;
+};
+
+export type PlayerProfileInput = PlayerInput;
+
+export interface PlayerProfileResponse {
+  profile: PlayerProfile | null;
+}
+
+export interface PlayerTeam {
+  id: number;
+  name: string;
+  members: PlayerInput[];
+  updatedAt: string;
+}
+
+export interface PlayerTeamInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /**
+     * @minItems 2
+     * @maxItems 4
+     */
+  members: PlayerInput[];
+}
+
 export interface TournamentMapInput {
   /**
      * @minLength 1

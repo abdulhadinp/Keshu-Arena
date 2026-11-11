@@ -4,16 +4,18 @@ import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
 import { shadcn } from '@clerk/themes';
 import {
-  Activity, ArrowLeft, ArrowRight, BadgeCheck, Check,
+   Activity, ArrowLeft, ArrowRight, BadgeCheck, Check,
   CheckCircle2, CircleAlert, Clock3, Coins, Crosshair, FileImage,
-  Gamepad2, LayoutDashboard, LogOut, Map, Menu, Plus, RefreshCw, Shield,
+   Gamepad2, LayoutDashboard, LogOut, Map, Menu, Pencil, Plus, RefreshCw, Shield,
   ShieldAlert, Swords, Trophy, Upload, Users, X,
 } from 'lucide-react';
 import {
   getGetAdminOverviewQueryKey, getGetPaymentProofQueryKey, getGetTournamentLeaderboardQueryKey,
   getGetTournamentPaymentQrQueryKey, getGetTournamentQueryKey, getListAdminRegistrationsQueryKey,
   getHealthCheckQueryKey, getListAdminTournamentsQueryKey, getListMyRegistrationsQueryKey, getListTournamentCheckInsQueryKey,
-  getListTournamentsQueryKey, useCreateRegistration, useCreateTournament, useCreateTournamentMap,
+   getListTournamentsQueryKey, getGetMyPlayerProfileQueryKey, getListMyTeamsQueryKey,
+   useGetMyPlayerProfile, useSaveMyPlayerProfile, useListMyTeams, useCreateMyTeam, useUpdateMyTeam, useDeleteMyTeam,
+   useCreateRegistration, useCreateTournament, useCreateTournamentMap,
   useGetAdminOverview, useGetPaymentProof, useGetTournament, useGetTournamentLeaderboard,
   useGetTournamentPaymentQr, useListAdminRegistrations, useListAdminTournaments,
   useListMyRegistrations, useListTournamentCheckIns, useListTournaments, useHealthCheck, useRequestUploadUrl,
@@ -22,7 +24,7 @@ import {
 } from '@workspace/api-client-react';
 import type {
   AdminRegistration, AdminTournament, LeaderboardEntry, MapResult, MyRegistration,
-  RegistrationInput, Tournament, TournamentInput,
+   RegistrationInput, Tournament, TournamentInput, PlayerTeam, PlayerTeamInput,
 } from '@workspace/api-client-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation, useParams } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -137,14 +139,14 @@ function SiteHeader() {
   const { isSignedIn } = useUser();
   const { signOut } = useClerk();
   const [menu, setMenu] = useState(false);
-  const links = <><Link href="/" className="nav-link">Find events</Link>{isSignedIn && <Link href="/my-entries" className="nav-link">My entries</Link>}
+  const links = <><Link href="/" className="nav-link">Find events</Link>{isSignedIn && <><Link href="/my-entries" className="nav-link">My entries</Link><Link href="/my-teams" className="nav-link">My teams</Link></>}
     {isSignedIn && <button className="nav-link" onClick={() => signOut({ redirectUrl: basePath || '/' })} data-testid="button-sign-out"><LogOut size={15} /> Sign out</button>}</>;
   return <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur-xl">
     <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-7">
       <Wordmark />
       <nav className="hidden items-center gap-8 md:flex">{links}</nav>
       <div className="hidden items-center gap-2 md:flex">
-        {isSignedIn ? <Link className="button-link" href="/my-entries" data-testid="link-my-entries"><Users size={16} /> My entries</Link>
+        {isSignedIn ? <div className="flex items-center gap-2"><Link className="rounded-xl px-3 py-2.5 text-sm font-bold text-foreground hover:bg-muted" href="/my-teams" data-testid="link-my-teams">My teams</Link><Link className="button-link" href="/my-entries" data-testid="link-my-entries"><Users size={16} /> My entries</Link></div>
           : <><Link className="rounded-xl px-4 py-2.5 text-sm font-bold text-foreground hover:bg-muted" href="/sign-in" data-testid="link-sign-in">Sign in</Link><Link className="button-link" href="/sign-up" data-testid="link-sign-up">Join the lobby <ArrowRight size={15} /></Link></>}
       </div>
       <button className="grid h-10 w-10 place-items-center rounded-xl border border-border md:hidden" onClick={() => setMenu(!menu)} aria-label="Toggle navigation" data-testid="button-mobile-menu">{menu ? <X size={19} /> : <Menu size={19} />}</button>
@@ -231,6 +233,8 @@ function TournamentPage() {
   const { isSignedIn } = useUser();
   const registration = useCreateRegistration();
   const cache = useQueryClient();
+  const profileQuery = useGetMyPlayerProfile({ query: { queryKey: getGetMyPlayerProfileQueryKey(), enabled: registerOpen && isSignedIn } });
+  const teamsQuery = useListMyTeams({ query: { queryKey: getListMyTeamsQueryKey(), enabled: registerOpen && isSignedIn } });
   const [registerOpen, setRegisterOpen] = useState(false);
   const [teamName, setTeamName] = useState('');
   const [members, setMembers] = useState<{ gameName: string; uid: string }[]>([]);

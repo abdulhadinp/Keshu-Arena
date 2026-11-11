@@ -237,6 +237,172 @@ export const ListMyRegistrationsResponse = zod.array(ListMyRegistrationsResponse
 
 
 /**
+ * @summary Get the signed-in player's saved game profile
+ */
+export const getMyPlayerProfileResponseProfileOneOneGameNameMax = 60;
+
+export const getMyPlayerProfileResponseProfileOneOneUidMax = 30;
+
+
+
+export const GetMyPlayerProfileResponse = zod.object({
+  "profile": zod.union([zod.object({
+  "gameName": zod.string().min(1).max(getMyPlayerProfileResponseProfileOneOneGameNameMax),
+  "uid": zod.string().min(1).max(getMyPlayerProfileResponseProfileOneOneUidMax)
+}).and(zod.object({
+  "updatedAt": zod.coerce.date()
+})),zod.null()])
+})
+
+
+/**
+ * @summary Save the signed-in player's game name and UID
+ */
+export const saveMyPlayerProfileBodyGameNameMax = 60;
+
+export const saveMyPlayerProfileBodyUidMax = 30;
+
+
+
+export const SaveMyPlayerProfileBody = zod.object({
+  "gameName": zod.string().min(1).max(saveMyPlayerProfileBodyGameNameMax),
+  "uid": zod.string().min(1).max(saveMyPlayerProfileBodyUidMax)
+})
+
+export const saveMyPlayerProfileResponseOneGameNameMax = 60;
+
+export const saveMyPlayerProfileResponseOneUidMax = 30;
+
+
+
+export const SaveMyPlayerProfileResponse = zod.object({
+  "gameName": zod.string().min(1).max(saveMyPlayerProfileResponseOneGameNameMax),
+  "uid": zod.string().min(1).max(saveMyPlayerProfileResponseOneUidMax)
+}).and(zod.object({
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary List the signed-in player's saved teams
+ */
+export const listMyTeamsResponseMembersItemGameNameMax = 60;
+
+export const listMyTeamsResponseMembersItemUidMax = 30;
+
+
+
+export const ListMyTeamsResponseItem = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "members": zod.array(zod.object({
+  "gameName": zod.string().min(1).max(listMyTeamsResponseMembersItemGameNameMax),
+  "uid": zod.string().min(1).max(listMyTeamsResponseMembersItemUidMax)
+})),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMyTeamsResponse = zod.array(ListMyTeamsResponseItem)
+
+
+/**
+ * @summary Create a reusable duo or squad
+ */
+export const createMyTeamBodyNameMax = 80;
+
+export const createMyTeamBodyMembersItemGameNameMax = 60;
+
+export const createMyTeamBodyMembersItemUidMax = 30;
+
+export const createMyTeamBodyMembersMin = 2;
+export const createMyTeamBodyMembersMax = 4;
+
+
+
+export const CreateMyTeamBody = zod.object({
+  "name": zod.string().min(1).max(createMyTeamBodyNameMax),
+  "members": zod.array(zod.object({
+  "gameName": zod.string().min(1).max(createMyTeamBodyMembersItemGameNameMax),
+  "uid": zod.string().min(1).max(createMyTeamBodyMembersItemUidMax)
+})).min(createMyTeamBodyMembersMin).max(createMyTeamBodyMembersMax)
+})
+
+export const createMyTeamResponseMembersItemGameNameMax = 60;
+
+export const createMyTeamResponseMembersItemUidMax = 30;
+
+
+
+export const CreateMyTeamResponse = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "members": zod.array(zod.object({
+  "gameName": zod.string().min(1).max(createMyTeamResponseMembersItemGameNameMax),
+  "uid": zod.string().min(1).max(createMyTeamResponseMembersItemUidMax)
+})),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update one of the signed-in player's teams
+ */
+
+
+
+export const UpdateMyTeamParams = zod.object({
+  "teamId": zod.coerce.number().int().min(1)
+})
+
+export const updateMyTeamBodyNameMax = 80;
+
+export const updateMyTeamBodyMembersItemGameNameMax = 60;
+
+export const updateMyTeamBodyMembersItemUidMax = 30;
+
+export const updateMyTeamBodyMembersMin = 2;
+export const updateMyTeamBodyMembersMax = 4;
+
+
+
+export const UpdateMyTeamBody = zod.object({
+  "name": zod.string().min(1).max(updateMyTeamBodyNameMax),
+  "members": zod.array(zod.object({
+  "gameName": zod.string().min(1).max(updateMyTeamBodyMembersItemGameNameMax),
+  "uid": zod.string().min(1).max(updateMyTeamBodyMembersItemUidMax)
+})).min(updateMyTeamBodyMembersMin).max(updateMyTeamBodyMembersMax)
+})
+
+export const updateMyTeamResponseMembersItemGameNameMax = 60;
+
+export const updateMyTeamResponseMembersItemUidMax = 30;
+
+
+
+export const UpdateMyTeamResponse = zod.object({
+  "id": zod.number().int(),
+  "name": zod.string(),
+  "members": zod.array(zod.object({
+  "gameName": zod.string().min(1).max(updateMyTeamResponseMembersItemGameNameMax),
+  "uid": zod.string().min(1).max(updateMyTeamResponseMembersItemUidMax)
+})),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete one of the signed-in player's teams
+ */
+
+
+
+export const DeleteMyTeamParams = zod.object({
+  "teamId": zod.coerce.number().int().min(1)
+})
+
+export const DeleteMyTeamResponse = zod.void()
+
+
+/**
  * @summary Attach uploaded payment proof
  */
 

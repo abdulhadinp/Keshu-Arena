@@ -160,6 +160,117 @@ paths:
                   $ref: "#/components/schemas/MyRegistration"
         "401":
           description: Sign in required
+  /me/profile:
+    get:
+      operationId: getMyPlayerProfile
+      tags: [participants]
+      summary: Get the signed-in player's saved game profile
+      responses:
+        "200":
+          description: Saved profile, or null when not set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfileResponse"
+        "401":
+          description: Sign in required
+    put:
+      operationId: saveMyPlayerProfile
+      tags: [participants]
+      summary: Save the signed-in player's game name and UID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayerProfileInput"
+      responses:
+        "200":
+          description: Saved player profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerProfile"
+        "401":
+          description: Sign in required
+  /me/teams:
+    get:
+      operationId: listMyTeams
+      tags: [participants]
+      summary: List the signed-in player's saved teams
+      responses:
+        "200":
+          description: Saved teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlayerTeam"
+        "401":
+          description: Sign in required
+    post:
+      operationId: createMyTeam
+      tags: [participants]
+      summary: Create a reusable duo or squad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayerTeamInput"
+      responses:
+        "201":
+          description: Created team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerTeam"
+        "400":
+          description: Invalid team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Sign in required
+  /me/teams/{teamId}:
+    patch:
+      operationId: updateMyTeam
+      tags: [participants]
+      summary: Update one of the signed-in player's teams
+      parameters:
+        - $ref: "#/components/parameters/PlayerTeamId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayerTeamInput"
+      responses:
+        "200":
+          description: Updated team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerTeam"
+        "401":
+          description: Sign in required
+        "404":
+          description: Team not found
+    delete:
+      operationId: deleteMyTeam
+      tags: [participants]
+      summary: Delete one of the signed-in player's teams
+      parameters:
+        - $ref: "#/components/parameters/PlayerTeamId"
+      responses:
+        "204":
+          description: Team deleted
+        "401":
+          description: Sign in required
+        "404":
+          description: Team not found
   /registrations/{registrationId}/payment-proof:
     put:
       operationId: submitPaymentProof
@@ -520,6 +631,13 @@ components:
       schema:
         type: integer
         minimum: 1
+    PlayerTeamId:
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
   schemas:
     HealthStatus:
       type: object
@@ -566,6 +684,54 @@ components:
           properties:
             checkedIn:
               type: boolean
+    PlayerProfile:
+      allOf:
+        - $ref: "#/components/schemas/PlayerInput"
+        - type: object
+          required: [updatedAt]
+          properties:
+            updatedAt:
+              type: string
+              format: date-time
+    PlayerProfileInput:
+      $ref: "#/components/schemas/PlayerInput"
+    PlayerProfileResponse:
+      type: object
+      required: [profile]
+      properties:
+        profile:
+          oneOf:
+            - $ref: "#/components/schemas/PlayerProfile"
+            - type: "null"
+    PlayerTeam:
+      type: object
+      required: [id, name, members, updatedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlayerInput"
+        updatedAt:
+          type: string
+          format: date-time
+    PlayerTeamInput:
+      type: object
+      required: [name, members]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        members:
+          type: array
+          minItems: 2
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/PlayerInput"
     TournamentMapInput:
       type: object
       required: [name]
