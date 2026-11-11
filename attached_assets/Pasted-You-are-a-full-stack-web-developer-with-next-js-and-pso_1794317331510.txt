@@ -1,0 +1,18 @@
+You are a full stack web developer with next.js and psotgresql expertise.
+
+i have my youtuber free fire gamer friend and they nearly organised local tournament of free fire like BR tournament, CS Tournament, Solo, duo, and squad tournaments. they also have their youtube channel handle @KeshuWithStory. he organised the tournament by telling peoples on discord channel that they created and also they told it on instagram as well as presonally whatsapp and calls to participate the tournament.
+
+The main problem with this tournament is that they message everyone presonally, through their insta group, discord channel. people pay on esewa of my friend to participating the any tournament and that my friend told participant to share their in game UID and in game name as well as if the tournament is duo or solo then they said to provide all their member in game name and in game UID so that when people enters on the tournament which is a custom room for BR and CS then if it is CS then they can handle without any problem because in cs tournament, there are two team versus happen so both team has 4 player on their side so there are total 8 player so it is managable but in BR tournament, it makes so painful to see that this is participated player or not and this cause so huge time to filter people becasue some people invited their friends who are not a participant so by this sometime they kicked the gunine people as well anda lso this process takes around 3 peoples to make this filtration fast and we i.e. i also spend thorugh spect and filter peoples and my friend shared us the list in which they already written the player in game name and its uid and we manually verify it.
+
+i want to make this so easy to build a proper website with admin panel and the website should proper responsiveness on desktop, tablet, and mobile becasue almost all people use the website on their mobile to participate tournament and may be some people using tablet and very rare people theorugh desktop so, we need all devices responsiveness website.
+
+my friend made tournament of one and they uses 4 maps so that everything will be fair for one tournament so we need website so that one tournament will be 4 maps and one by one map happen and then final winner will be announced. they also organised the one map tournament but as i said this so, it means that the one tournamen may have more than one maps as well.
+
+my firend also uses a point wise where first get this poit, second this point, third this, per kill this point and then by calculating this they release the first, second, or third.
+
+and as they dont have business so we dont have esewa api key so we can use their qr code and people pay the amount and send the screenshot of the payment and the seact reserved for that player and my firend verify the payment themesleve through admin panel by seeing the people payment screenshot and they apporved form there and then cn denay as well or they can leave note for the participant that.
+
+people can sign up and sign properly securely and also have admin admin panel to handle peoples and its tournament and i decided to use vercel next.js and supabase postgresql free tire and i think this will be so amazing for starting and also we use supabase storage adn after few days the screenshot of the payment will be deleted automatically so storage will be free after 1 week or 2 week and the uplaod have to support jpg, png, jpeg or the screenshot format and admin can see.
+
+this is ovearll description so build the website end to end and i mistakely mentioned in the prompt to use specific languages so, forgot it and also give me ready website on your databsae and hosting
+
